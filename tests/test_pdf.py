@@ -76,6 +76,40 @@ def test_weasyprint_multipage_not_truncated():
     assert "ZZZ_LAST_SECTION_MARKER" in rendered, "trailing section dropped from rendered PDF"
 
 
+
+def test_weasyprint_sidebar_content_only_on_first_page():
+    """Regression: the sidebar content (photo, name, details) used to sit in a
+    `position: fixed` box, so WeasyPrint repeated it on every page, and when it
+    was taller than one page the photo on page 2 was cut off. Only the dark band
+    may repeat; the content belongs on page 1.
+    """
+    try:
+        import weasyprint
+    except ImportError:
+        pytest.skip("weasyprint not installed")
+    except OSError as exc:
+        pytest.skip(f"WeasyPrint native dependencies unavailable: {exc}")
+
+    from resumake.html_builder import build_html
+    from resumake.theme import Theme
+
+    cv = _multi_role_cv()
+    html = build_html(cv, "en", theme=Theme())
+    try:
+        document = weasyprint.HTML(string=html).render()
+    except OSError as exc:
+        pytest.skip(f"WeasyPrint native dependencies unavailable: {exc}")
+
+    assert len(document.pages) > 1
+    per_page = []
+    for page in document.pages:
+        texts: list[str] = []
+        _collect_pdf_text(page._page_box, texts)
+        per_page.append(" ".join(texts))
+    assert cv["name"] in per_page[0], "sidebar name missing from page 1"
+    for i, text in enumerate(per_page[1:], start=2):
+        assert cv["name"] not in text, f"sidebar content repeated on page {i}"
+
 def test_weasyprint_import_error(tmp_path, monkeypatch):
     """WeasyPrint raises SystemExit with install instructions when not available."""
     original_import = __builtins__.__import__ if hasattr(__builtins__, "__import__") else __import__

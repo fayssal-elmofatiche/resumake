@@ -54,21 +54,28 @@ def _build_css(theme: Theme) -> str:
     .cv-container {{
         display: block;
     }}
-    /* The sidebar is a fixed box so WeasyPrint repeats it on every page and the
-       main column flows in normal block layout that paginates correctly. A flex
-       (or any single-block) two-column layout cannot be fragmented across pages,
-       which silently drops everything after page 1 in the PDF. */
-    .sidebar {{
+    /* The dark sidebar band is an empty fixed box, so WeasyPrint repeats it on
+       every page while the main column flows in normal block layout that
+       paginates correctly. The sidebar content (photo, name, details, skills)
+       is absolutely positioned on page 1 only. Putting the content itself in
+       the fixed box repeated the photo on every page, and when the content was
+       taller than one page it was cut off on page 2. */
+    .sidebar-bg {{
         position: fixed;
         top: 0;
         bottom: 0;
         left: 0;
         width: {lay.sidebar_width_cm}cm;
         background-color: #{c.primary};
+    }}
+    .sidebar {{
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: {lay.sidebar_width_cm}cm;
         color: #{c.text_light};
-        padding: 0.8cm 0.5cm;
+        padding: 0.6cm 0.5cm;
         text-align: center;
-        overflow: hidden;
     }}
     .main {{
         margin-left: {lay.sidebar_width_cm}cm;
@@ -86,7 +93,7 @@ def _build_css(theme: Theme) -> str:
         font-size: {s.small_pt}pt;
         color: #{c.text_muted};
         font-style: italic;
-        margin-bottom: 0.6cm;
+        margin-bottom: 0.4cm;
     }}
     .sidebar-section-title {{
         font-family: {f.heading}, Arial Narrow, sans-serif;
@@ -105,7 +112,7 @@ def _build_css(theme: Theme) -> str:
     .sidebar-text {{
         font-size: {s.small_pt}pt;
         color: #{c.text_light};
-        margin-bottom: 0.1cm;
+        margin-bottom: 0.05cm;
     }}
     .sidebar a {{
         color: #{c.accent};
@@ -447,6 +454,7 @@ def build_html(cv: dict, lang: str, theme: Theme | None = None) -> str:
         sidebar = _render_sidebar_html(cv, theme, lang)
         main = _render_main_html(cv, theme, lang)
         body = f"""<div class="cv-container">
+  <div class="sidebar-bg"></div>
   <div class="sidebar">
     {sidebar}
   </div>
@@ -458,6 +466,7 @@ def build_html(cv: dict, lang: str, theme: Theme | None = None) -> str:
         sidebar = _render_sidebar_html(cv, theme, lang)
         main = _render_main_html(cv, theme, lang)
         body = f"""<div class="cv-container">
+  <div class="sidebar-bg"></div>
   <div class="sidebar">
     {sidebar}
   </div>
